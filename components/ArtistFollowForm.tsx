@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import CityUpsell from './CityUpsell'
 
 interface ArtistFollowFormProps {
   artistName: string
@@ -8,8 +9,9 @@ interface ArtistFollowFormProps {
 
 export default function ArtistFollowForm({ artistName }: ArtistFollowFormProps) {
   const [email, setEmail] = useState('')
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'loading' | 'followed' | 'done' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
+  const [cityName, setCityName] = useState<string | undefined>()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -27,7 +29,7 @@ export default function ArtistFollowForm({ artistName }: ArtistFollowFormProps) 
         setErrorMsg(data.error ?? 'Something went wrong')
         setStatus('error')
       } else {
-        setStatus('success')
+        setStatus('followed')
       }
     } catch {
       setErrorMsg('Network error — please try again')
@@ -35,7 +37,12 @@ export default function ArtistFollowForm({ artistName }: ArtistFollowFormProps) 
     }
   }
 
-  if (status === 'success') {
+  function handleCityDone(selectedCity?: string) {
+    setCityName(selectedCity)
+    setStatus('done')
+  }
+
+  if (status === 'done') {
     return (
       <div
         className="rounded-xl border p-8 text-center"
@@ -46,6 +53,7 @@ export default function ArtistFollowForm({ artistName }: ArtistFollowFormProps) 
         </p>
         <p className="font-body font-light text-base" style={{ color: '#60A5FA' }}>
           We&apos;ll email you when {artistName} announces a new show.
+          {cityName && ` Plus you'll get weekly ${cityName} concert alerts every Thursday.`}
         </p>
       </div>
     )
@@ -65,29 +73,41 @@ export default function ArtistFollowForm({ artistName }: ArtistFollowFormProps) 
       <p className="font-body font-light text-base mb-6" style={{ color: '#60A5FA' }}>
         Get an email the moment {artistName} announces new shows.
       </p>
-      <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
-        <input
-          type="email"
-          required
-          placeholder="your@email.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="flex-1 font-body font-light text-sm rounded-lg px-4 py-3 border outline-none"
-          style={{ backgroundColor: '#0B1120', borderColor: '#1e3a5f', color: '#ffffff' }}
-        />
-        <button
-          type="submit"
-          disabled={status === 'loading'}
-          className="font-display font-extrabold uppercase text-sm px-6 py-3 rounded-lg transition-opacity hover:opacity-90 disabled:opacity-50"
-          style={{ backgroundColor: '#FFE500', color: '#0a0a0a', letterSpacing: '0.08em' }}
-        >
-          {status === 'loading' ? 'Saving...' : 'Get Alerts'}
-        </button>
-      </form>
-      {status === 'error' && (
-        <p className="font-body font-light text-sm mt-3" style={{ color: '#EF4444' }}>
-          {errorMsg}
-        </p>
+
+      {status !== 'followed' ? (
+        <>
+          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="email"
+              required
+              placeholder="your@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="flex-1 font-body font-light text-sm rounded-lg px-4 py-3 border outline-none"
+              style={{ backgroundColor: '#0B1120', borderColor: '#1e3a5f', color: '#ffffff' }}
+            />
+            <button
+              type="submit"
+              disabled={status === 'loading'}
+              className="font-display font-extrabold uppercase text-sm px-6 py-3 rounded-lg transition-opacity hover:opacity-90 disabled:opacity-50"
+              style={{ backgroundColor: '#FFE500', color: '#0a0a0a', letterSpacing: '0.08em' }}
+            >
+              {status === 'loading' ? 'Saving...' : 'Get Alerts'}
+            </button>
+          </form>
+          {status === 'error' && (
+            <p className="font-body font-light text-sm mt-3" style={{ color: '#EF4444' }}>
+              {errorMsg}
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="font-body font-light text-sm mb-2" style={{ color: '#22C55E' }}>
+            ✓ We&apos;ll notify you when {artistName} announces new shows.
+          </p>
+          <CityUpsell email={email.trim()} onDone={handleCityDone} />
+        </>
       )}
     </div>
   )
