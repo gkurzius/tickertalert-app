@@ -6,15 +6,39 @@
     },
     {
       "path": "/api/ingest?batch=1",
-      "schedule": "5 9 * * *"
+      "schedule": "3 9 * * *"
     },
     {
       "path": "/api/ingest?batch=2",
-      "schedule": "10 9 * * *"
+      "schedule": "6 9 * * *"
     },
     {
       "path": "/api/ingest?batch=3",
+      "schedule": "9 9 * * *"
+    },
+    {
+      "path": "/api/ingest?batch=4",
+      "schedule": "12 9 * * *"
+    },
+    {
+      "path": "/api/ingest?batch=5",
       "schedule": "15 9 * * *"
+    },
+    {
+      "path": "/api/ingest?batch=6",
+      "schedule": "18 9 * * *"
+    },
+    {
+      "path": "/api/ingest?batch=7",
+      "schedule": "21 9 * * *"
+    },
+    {
+      "path": "/api/ingest?batch=8",
+      "schedule": "24 9 * * *"
+    },
+    {
+      "path": "/api/ingest?batch=9",
+      "schedule": "27 9 * * *"
     },
     {
       "path": "/api/newsletter",
