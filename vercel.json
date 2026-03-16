@@ -1,52 +1,26 @@
 {
   "crons": [
-    {
-      "path": "/api/ingest?batch=0",
-      "schedule": "0 9 * * *"
-    },
-    {
-      "path": "/api/ingest?batch=1",
-      "schedule": "3 9 * * *"
-    },
-    {
-      "path": "/api/ingest?batch=2",
-      "schedule": "6 9 * * *"
-    },
-    {
-      "path": "/api/ingest?batch=3",
-      "schedule": "9 9 * * *"
-    },
-    {
-      "path": "/api/ingest?batch=4",
-      "schedule": "12 9 * * *"
-    },
-    {
-      "path": "/api/ingest?batch=5",
-      "schedule": "15 9 * * *"
-    },
-    {
-      "path": "/api/ingest?batch=6",
-      "schedule": "18 9 * * *"
-    },
-    {
-      "path": "/api/ingest?batch=7",
-      "schedule": "21 9 * * *"
-    },
-    {
-      "path": "/api/ingest?batch=8",
-      "schedule": "24 9 * * *"
-    },
-    {
-      "path": "/api/ingest?batch=9",
-      "schedule": "27 9 * * *"
-    },
-    {
-      "path": "/api/newsletter",
-      "schedule": "0 14 * * 4"
-    },
-    {
-      "path": "/api/twitter-post",
-      "schedule": "30 12 * * *"
-    }
+    { "path": "/api/ingest?batch=0",  "schedule": "0 9 * * *"  },
+    { "path": "/api/ingest?batch=1",  "schedule": "3 9 * * *"  },
+    { "path": "/api/ingest?batch=2",  "schedule": "6 9 * * *"  },
+    { "path": "/api/ingest?batch=3",  "schedule": "9 9 * * *"  },
+    { "path": "/api/ingest?batch=4",  "schedule": "12 9 * * *" },
+    { "path": "/api/ingest?batch=5",  "schedule": "15 9 * * *" },
+    { "path": "/api/ingest?batch=6",  "schedule": "18 9 * * *" },
+    { "path": "/api/ingest?batch=7",  "schedule": "21 9 * * *" },
+    { "path": "/api/ingest?batch=8",  "schedule": "24 9 * * *" },
+    { "path": "/api/ingest?batch=9",  "schedule": "27 9 * * *" },
+    { "path": "/api/ingest?batch=10", "schedule": "30 9 * * *" },
+    { "path": "/api/ingest?batch=11", "schedule": "33 9 * * *" },
+    { "path": "/api/ingest?batch=12", "schedule": "36 9 * * *" },
+    { "path": "/api/ingest?batch=13", "schedule": "39 9 * * *" },
+    { "path": "/api/ingest?batch=14", "schedule": "42 9 * * *" },
+    { "path": "/api/ingest?batch=15", "schedule": "45 9 * * *" },
+    { "path": "/api/ingest?batch=16", "schedule": "48 9 * * *" },
+    { "path": "/api/ingest?batch=17", "schedule": "51 9 * * *" },
+    { "path": "/api/ingest?batch=18", "schedule": "54 9 * * *" },
+    { "path": "/api/ingest?batch=19", "schedule": "57 9 * * *" },
+    { "path": "/api/newsletter",      "schedule": "0 14 * * 4" },
+    { "path": "/api/twitter-post",    "schedule": "30 12 * * *" }
   ]
 }

@@ -1,7 +1,7 @@
 import type { NormalizedEvent } from './normalize'
 
 const BASE_URL = 'https://app.ticketmaster.com/discovery/v2/events.json'
-const PAGE_CAP = 10
+const PAGE_CAP = 3
 
 const FETCH_TIMEOUT_MS = 5_000
 

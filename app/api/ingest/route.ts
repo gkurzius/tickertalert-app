@@ -9,7 +9,7 @@ import { fetchTicketmasterEvents } from '@/lib/providers/ticketmaster'
 import { toSlug } from '@/lib/slugify'
 import type { NormalizedEvent } from '@/lib/providers/normalize'
 
-const BATCH_SIZE = 2
+const BATCH_SIZE = 1
 
 function formatEventDate(dateStr: string | null): string {
   if (!dateStr) return 'Date TBA'
