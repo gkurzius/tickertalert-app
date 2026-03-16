@@ -1,3 +1,5 @@
+export const maxDuration = 60
+
 import { NextRequest, NextResponse } from 'next/server'
 import { isAuthorized } from '@/lib/auth'
 import { CITIES } from '@/lib/cities'
