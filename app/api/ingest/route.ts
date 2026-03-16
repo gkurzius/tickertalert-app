@@ -9,7 +9,7 @@ import { fetchTicketmasterEvents } from '@/lib/providers/ticketmaster'
 import { toSlug } from '@/lib/slugify'
 import type { NormalizedEvent } from '@/lib/providers/normalize'
 
-export const maxDuration = 60
+const BATCH_SIZE = 5
 
 function formatEventDate(dateStr: string | null): string {
   if (!dateStr) return 'Date TBA'
@@ -260,14 +260,19 @@ async function sendFollowNotifications(newEvents: NewEventRecord[]) {
   }
 }
 
-async function runIngest() {
+async function runIngest(batch?: number) {
   let totalAdded = 0
   let totalUpdated = 0
   let citiesFailed = 0
   const citiesProcessed: string[] = []
   const newEvents: NewEventRecord[] = []
 
-  for (const cityEntry of CITIES) {
+  const allCities = [...CITIES]
+  const citiesToProcess = batch !== undefined
+    ? allCities.slice(batch * BATCH_SIZE, (batch + 1) * BATCH_SIZE)
+    : allCities
+
+  for (const cityEntry of citiesToProcess) {
     try {
       let events: NormalizedEvent[] = []
       try {
@@ -359,9 +364,17 @@ async function runIngest() {
     console.error('[ingest] Error sending follow notifications:', err)
   }
 
-  const summary = `Ingest complete: ${citiesProcessed.length} cities processed, ${totalAdded} events added, ${totalUpdated} events updated, ${citiesFailed} cities failed`
+  const batchLabel = batch !== undefined ? ` (batch ${batch})` : ''
+  const summary = `Ingest complete${batchLabel}: ${citiesProcessed.length} cities processed, ${totalAdded} events added, ${totalUpdated} events updated, ${citiesFailed} cities failed`
   console.log(`[ingest] ${summary}`)
-  return { cities_processed: citiesProcessed.length, events_added: totalAdded, events_updated: totalUpdated, cities_failed: citiesFailed }
+  return { batch: batch ?? 'all', cities_processed: citiesProcessed.length, events_added: totalAdded, events_updated: totalUpdated, cities_failed: citiesFailed }
+}
+
+function parseBatch(req: NextRequest): number | undefined {
+  const raw = req.nextUrl.searchParams.get('batch')
+  if (raw === null) return undefined
+  const n = parseInt(raw, 10)
+  return isNaN(n) ? undefined : n
 }
 
 export async function GET(req: NextRequest) {
@@ -369,7 +382,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse('Unauthorized', { status: 401 })
   }
   try {
-    const result = await runIngest()
+    const result = await runIngest(parseBatch(req))
     return NextResponse.json(result)
   } catch (err) {
     console.error('[ingest] Fatal error:', err)
@@ -382,7 +395,7 @@ export async function POST(req: NextRequest) {
     return new NextResponse('Unauthorized', { status: 401 })
   }
   try {
-    const result = await runIngest()
+    const result = await runIngest(parseBatch(req))
     return NextResponse.json(result)
   } catch (err) {
     console.error('[ingest] Fatal error:', err)
