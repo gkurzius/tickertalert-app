@@ -3,11 +3,20 @@ import type { NormalizedEvent } from './normalize'
 const BASE_URL = 'https://app.ticketmaster.com/discovery/v2/events.json'
 const PAGE_CAP = 10
 
+const FETCH_TIMEOUT_MS = 5_000
+
 async function fetchWithRetry(url: string, retries = 3): Promise<Response> {
   let lastError: Error | null = null
   for (let attempt = 0; attempt < retries; attempt++) {
     try {
-      const res = await fetch(url)
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+      let res: Response
+      try {
+        res = await fetch(url, { signal: controller.signal })
+      } finally {
+        clearTimeout(timer)
+      }
       if (res.status === 429) {
         const retryAfter = parseInt(res.headers.get('Retry-After') ?? '5', 10)
         const waitMs = (retryAfter || 5) * 1000 * Math.pow(2, attempt)

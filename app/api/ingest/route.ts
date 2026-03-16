@@ -272,83 +272,92 @@ async function runIngest(batch?: number) {
     ? allCities.slice(batch * BATCH_SIZE, (batch + 1) * BATCH_SIZE)
     : allCities
 
-  for (const cityEntry of citiesToProcess) {
+  async function processCity(cityEntry: typeof citiesToProcess[number]): Promise<{ added: number; updated: number; newCityEvents: NewEventRecord[] }> {
+    let events: NormalizedEvent[] = []
     try {
-      let events: NormalizedEvent[] = []
-      try {
-        events = await fetchTicketmasterEvents(cityEntry.city, cityEntry.state)
-      } catch (err) {
-        console.error(`[ingest] Ticketmaster fetch failed for ${cityEntry.city}:`, err)
-        citiesFailed++
+      events = await fetchTicketmasterEvents(cityEntry.city, cityEntry.state)
+    } catch (err) {
+      console.error(`[ingest] Ticketmaster fetch failed for ${cityEntry.city}:`, err)
+      throw err
+    }
+
+    let added = 0
+    let updated = 0
+    const newCityEvents: NewEventRecord[] = []
+
+    for (const event of events) {
+      const { error, data } = await supabase
+        .from('events')
+        .upsert(
+          {
+            provider: event.provider,
+            provider_event_id: event.provider_event_id,
+            artist_name: event.artist_name,
+            venue_name: event.venue_name,
+            venue_city: event.venue_city,
+            venue_state: event.venue_state,
+            event_date: event.event_date || null,
+            announce_date: event.announce_date ?? null,
+            onsale_datetime: event.onsale_datetime ?? null,
+            onsale_tba: event.onsale_tba,
+            ticketing_url: event.ticketing_url,
+            genre: event.genre ?? null,
+            image_url: event.image_url ?? null,
+            price_range_min: event.price_range_min ?? null,
+            price_range_max: event.price_range_max ?? null,
+          },
+          {
+            onConflict: 'provider,provider_event_id',
+            ignoreDuplicates: false,
+          }
+        )
+        .select('id, created_at, artist_name, venue_name, venue_city, venue_state, event_date, onsale_datetime, ticketing_url, price_range_min')
+        .single()
+
+      if (error) {
+        console.error(`[ingest] Upsert error for event ${event.provider_event_id}:`, error.message)
         continue
       }
 
-      let added = 0
-      let updated = 0
-
-      for (const event of events) {
-        const { error, data } = await supabase
-          .from('events')
-          .upsert(
-            {
-              provider: event.provider,
-              provider_event_id: event.provider_event_id,
-              artist_name: event.artist_name,
-              venue_name: event.venue_name,
-              venue_city: event.venue_city,
-              venue_state: event.venue_state,
-              event_date: event.event_date || null,
-              announce_date: event.announce_date ?? null,
-              onsale_datetime: event.onsale_datetime ?? null,
-              onsale_tba: event.onsale_tba,
-              ticketing_url: event.ticketing_url,
-              genre: event.genre ?? null,
-              image_url: event.image_url ?? null,
-              price_range_min: event.price_range_min ?? null,
-              price_range_max: event.price_range_max ?? null,
-            },
-            {
-              onConflict: 'provider,provider_event_id',
-              ignoreDuplicates: false,
-            }
-          )
-          .select('id, created_at, artist_name, venue_name, venue_city, venue_state, event_date, onsale_datetime, ticketing_url, price_range_min')
-          .single()
-
-        if (error) {
-          console.error(`[ingest] Upsert error for event ${event.provider_event_id}:`, error.message)
-          continue
-        }
-
-        if (data) {
-          const createdAt = new Date(data.created_at)
-          const now = new Date()
-          const ageMs = now.getTime() - createdAt.getTime()
-          if (ageMs < 60_000) {
-            added++
-            newEvents.push({
-              id: data.id,
-              artist_name: data.artist_name,
-              venue_name: data.venue_name,
-              venue_city: data.venue_city,
-              venue_state: data.venue_state,
-              event_date: data.event_date,
-              onsale_datetime: data.onsale_datetime,
-              ticketing_url: data.ticketing_url,
-              price_range_min: data.price_range_min,
-            })
-          } else {
-            updated++
-          }
+      if (data) {
+        const createdAt = new Date(data.created_at)
+        const now = new Date()
+        const ageMs = now.getTime() - createdAt.getTime()
+        if (ageMs < 60_000) {
+          added++
+          newCityEvents.push({
+            id: data.id,
+            artist_name: data.artist_name,
+            venue_name: data.venue_name,
+            venue_city: data.venue_city,
+            venue_state: data.venue_state,
+            event_date: data.event_date,
+            onsale_datetime: data.onsale_datetime,
+            ticketing_url: data.ticketing_url,
+            price_range_min: data.price_range_min,
+          })
+        } else {
+          updated++
         }
       }
+    }
 
-      totalAdded += added
-      totalUpdated += updated
+    console.log(`[ingest] ${cityEntry.city}: ${events.length} events (${added} added, ${updated} updated)`)
+    return { added, updated, newCityEvents }
+  }
+
+  const results = await Promise.allSettled(citiesToProcess.map(processCity))
+
+  for (let i = 0; i < results.length; i++) {
+    const result = results[i]
+    const cityEntry = citiesToProcess[i]
+    if (result.status === 'fulfilled') {
+      totalAdded += result.value.added
+      totalUpdated += result.value.updated
+      newEvents.push(...result.value.newCityEvents)
       citiesProcessed.push(cityEntry.city)
-      console.log(`[ingest] ${cityEntry.city}: ${events.length} events (${added} added, ${updated} updated)`)
-    } catch (err) {
-      console.error(`[ingest] Unexpected error for ${cityEntry.city}:`, err)
+    } else {
+      console.error(`[ingest] Unexpected error for ${cityEntry.city}:`, result.reason)
       citiesFailed++
     }
   }
