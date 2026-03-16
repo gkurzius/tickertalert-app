@@ -536,3 +536,19 @@ Footer:
 'Never miss a drop again.' in small white text centered
 Unsubscribe link in small gray text — legally required
 No clutter, no social icons yet"*
+
+
+### [x] Step: Twitter Post → Tweet Draft Email Generator
+
+Replaced auto-posting with a daily tweet draft email digest:
+- Removed `twitter-api-v2` dependency entirely
+- Query up to 20 events with `onsale_datetime` within next 7 days, not yet posted
+- Check Google Trends (best-effort, falls back gracefully) for trending artists
+- Sort: trending first, then by `price_range_min DESC`
+- Cap at 5 drafts per day
+- Tweet URL format: `ticketalert.co/artist/[artist-slug]-tickets`
+- Hashtags: `#concerts #[City] #[Genre] #[ArtistNameNoSpaces]`
+- Build branded HTML email with each draft: full tweet text, char count, `twitter.com/intent/tweet` one-click post link, "Post to X →" yellow button
+- Send to `ADMIN_EMAIL` via Resend, subject: `🎟️ Today's Tweet Drafts — [Date]`
+- Mark events as `twitter_posted = true` after email sent
+- Cron updated from `0 15 * * *` to `0 14 * * *` (9am ET)
