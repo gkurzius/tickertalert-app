@@ -144,9 +144,7 @@ export async function fetchTicketmasterEvents(city: string, state: string): Prom
   if (!apiKey) throw new Error('TICKETMASTER_API_KEY is not set')
 
   const now = new Date()
-  const ninetyDaysOut = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000)
   const startDateTime = now.toISOString().replace(/\.\d{3}Z$/, 'Z')
-  const endDateTime = ninetyDaysOut.toISOString().replace(/\.\d{3}Z$/, 'Z')
 
   const events: NormalizedEvent[] = []
 
@@ -158,7 +156,6 @@ export async function fetchTicketmasterEvents(city: string, state: string): Prom
         city,
         stateCode: state,
         startDateTime,
-        endDateTime,
         size: '200',
         page: String(page),
       })
