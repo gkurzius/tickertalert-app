@@ -210,18 +210,12 @@ async function runDraftGeneration(): Promise<{
   const dateLabel = formatDateLabel()
   const emailHtml = buildDraftEmailHtml(drafts, dateLabel)
 
-  const adminEmail = process.env.ADMIN_EMAIL
-  if (!adminEmail) {
-    console.error('[twitter-post] ADMIN_EMAIL not set')
-    return { sent: false, drafts: drafts.length, message: 'ADMIN_EMAIL not configured', error: 'ADMIN_EMAIL not set' }
-  }
-
   try {
     const resend = getResend()
     const fromEmail = process.env.RESEND_FROM_EMAIL ?? 'alerts@ticketalert.co'
     await resend.emails.send({
       from: fromEmail,
-      to: adminEmail,
+      to: 'gkurzius@gmail.com',
       subject: `🎟️ Today's Tweet Drafts — ${dateLabel}`,
       html: emailHtml,
     })
