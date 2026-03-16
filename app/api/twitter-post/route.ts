@@ -126,8 +126,20 @@ function buildTweetText(
     ? event.genre.replace(/\s+/g, '').replace(/[^a-zA-Z0-9]/g, '')
     : null
 
+  const callToActions = [
+    'get there before it sells out',
+    'these won\'t last long',
+    'don\'t pay StubHub prices',
+    'grab them before resellers do',
+    'set your alarm',
+    'you\'ve been warned',
+    'your move',
+    'don\'t sleep on this one',
+  ]
+  const cta = callToActions[Math.floor(Math.random() * callToActions.length)]
+
   const trendingPrefix = isTrending ? '🔥 Trending\n' : ''
-  let tweet = `${trendingPrefix}${artist} just announced ${city} 🔥\nTickets drop ${onSale} — don't sleep on this one\n→ ${artistUrl}\n#concerts #${cityHashtag}`
+  let tweet = `${trendingPrefix}${artist} just announced ${city} 🔥\nTickets drop ${onSale} — ${cta}\n→ ${artistUrl}\n#concerts #${cityHashtag}`
   if (genreHashtag) tweet += ` #${genreHashtag}`
   tweet += ` #${artistHashtag}`
 
