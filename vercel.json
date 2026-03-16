@@ -1,8 +1,20 @@
 {
   "crons": [
     {
-      "path": "/api/ingest",
+      "path": "/api/ingest?batch=0",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/ingest?batch=1",
+      "schedule": "5 9 * * *"
+    },
+    {
+      "path": "/api/ingest?batch=2",
+      "schedule": "10 9 * * *"
+    },
+    {
+      "path": "/api/ingest?batch=3",
+      "schedule": "15 9 * * *"
     },
     {
       "path": "/api/newsletter",
