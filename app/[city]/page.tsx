@@ -7,9 +7,11 @@ import TabSwitcher from '@/components/TabSwitcher'
 import EventsSection from '@/components/EventsSection'
 import type { Event } from '@/types'
 
+const PAGE_SIZE = 48
+
 interface CityPageProps {
   params: { city: string }
-  searchParams: { tab?: string }
+  searchParams: { tab?: string; search?: string; page?: string }
 }
 
 export async function generateStaticParams() {
@@ -31,34 +33,57 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
   if (!cityData) notFound()
 
   const activeTab = searchParams.tab === 'upcoming' ? 'upcoming' : 'onsale'
+  const search = searchParams.search?.trim() ?? ''
+  const currentPage = Math.max(1, parseInt(searchParams.page ?? '1', 10))
+  const offset = (currentPage - 1) * PAGE_SIZE
+
   const now = new Date().toISOString()
   const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-  const ninetyDaysFromNow = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
 
-  const cityNames: string[] = [cityData.city]
-  if (cityData.city === 'New York') cityNames.push('New York City', 'NYC')
+  const cityNames: string[] = cityData.city === 'New York'
+    ? [cityData.city, 'New York City', 'NYC']
+    : [cityData.city]
 
   let events: Event[] = []
+  let totalCount = 0
 
-  if (activeTab === 'onsale') {
+  if (search) {
+    const escaped = search.replace(/[%_]/g, (c) => `\\${c}`)
     const { data, error } = await supabase
       .from('events')
       .select('*')
+      .in('venue_city', cityNames)
+      .or(`artist_name.ilike.%${escaped}%,venue_name.ilike.%${escaped}%`)
+      .gte('event_date', now)
+      .order('event_date', { ascending: true })
+      .limit(200)
+
+    events = error ? [] : (data ?? [])
+    totalCount = events.length
+  } else if (activeTab === 'onsale') {
+    const { data, error, count } = await supabase
+      .from('events')
+      .select('*', { count: 'exact' })
       .in('venue_city', cityNames)
       .not('onsale_datetime', 'is', null)
       .gte('onsale_datetime', now)
       .lte('onsale_datetime', sevenDaysFromNow)
       .order('onsale_datetime', { ascending: true })
+      .range(offset, offset + PAGE_SIZE - 1)
+
     events = error ? [] : (data ?? [])
+    totalCount = count ?? 0
   } else {
-    const { data, error } = await supabase
+    const { data, error, count } = await supabase
       .from('events')
-      .select('*')
+      .select('*', { count: 'exact' })
       .in('venue_city', cityNames)
       .gte('event_date', now)
-      .lte('event_date', ninetyDaysFromNow)
       .order('event_date', { ascending: true })
+      .range(offset, offset + PAGE_SIZE - 1)
+
     events = error ? [] : (data ?? [])
+    totalCount = count ?? 0
   }
 
   const emptyMessage =
@@ -66,9 +91,10 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
       ? `No ticket drops this week for ${cityData.display_name} — check back soon.`
       : `No concerts found for ${cityData.display_name} yet — check back soon.`
 
-  const countLabel =
-    events.length > 0
-      ? `${events.length} ${activeTab === 'onsale' ? 'drop' : 'upcoming show'}${events.length === 1 ? '' : 's'} in ${cityData.display_name}`
+  const countLabel = search
+    ? `${totalCount} result${totalCount === 1 ? '' : 's'} for "${search}" in ${cityData.display_name}`
+    : totalCount > 0
+      ? `${totalCount} ${activeTab === 'onsale' ? 'drop' : 'upcoming show'}${totalCount === 1 ? '' : 's'} in ${cityData.display_name}`
       : ''
 
   return (
@@ -112,6 +138,10 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
         activeTab={activeTab}
         cityName={cityData.city}
         emptyMessage={emptyMessage}
+        searchValue={search}
+        currentPage={currentPage}
+        totalCount={totalCount}
+        pageSize={PAGE_SIZE}
       />
     </div>
   )

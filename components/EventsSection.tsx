@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
+import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import EventCard from './EventCard'
 import type { Event } from '@/types'
 
@@ -34,10 +35,48 @@ interface EventsSectionProps {
   activeTab: string
   cityName?: string
   emptyMessage: string
+  searchValue?: string
+  currentPage: number
+  totalCount: number
+  pageSize: number
 }
 
-export default function EventsSection({ events, activeTab, cityName, emptyMessage }: EventsSectionProps) {
-  const [searchQuery, setSearchQuery] = useState('')
+export default function EventsSection({
+  events,
+  activeTab,
+  cityName,
+  emptyMessage,
+  searchValue = '',
+  currentPage,
+  totalCount,
+  pageSize,
+}: EventsSectionProps) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  const [inputValue, setInputValue] = useState(searchValue)
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>()
+
+  useEffect(() => {
+    setInputValue(searchValue)
+  }, [searchValue])
+
+  const handleSearchChange = (val: string) => {
+    setInputValue(val)
+    clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
+      const params = new URLSearchParams(searchParams.toString())
+      if (val.trim()) {
+        params.set('search', val.trim())
+      } else {
+        params.delete('search')
+      }
+      params.delete('page')
+      router.push(`${pathname}?${params.toString()}`)
+    }, 400)
+  }
+
   const [genreFilter, setGenreFilter] = useState('')
 
   const genres = useMemo(() => {
@@ -49,20 +88,18 @@ export default function EventsSection({ events, activeTab, cityName, emptyMessag
   }, [events])
 
   const filtered = useMemo(() => {
-    let result = events
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase()
-      result = result.filter(
-        (e) =>
-          e.artist_name?.toLowerCase().includes(q) ||
-          e.venue_name?.toLowerCase().includes(q)
-      )
-    }
-    if (genreFilter) {
-      result = result.filter((e) => e.genre === genreFilter)
-    }
-    return result
-  }, [events, searchQuery, genreFilter])
+    if (!genreFilter) return events
+    return events.filter((e) => e.genre === genreFilter)
+  }, [events, genreFilter])
+
+  const totalPages = Math.ceil(totalCount / pageSize)
+
+  const goToPage = (p: number) => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('page', String(p))
+    router.push(`${pathname}?${params.toString()}`)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   const showOnSaleBox = activeTab === 'onsale'
 
@@ -79,8 +116,8 @@ export default function EventsSection({ events, activeTab, cityName, emptyMessag
           <input
             type="text"
             placeholder="Search artists or venues..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            value={inputValue}
+            onChange={(e) => handleSearchChange(e.target.value)}
             className="w-full font-body font-light text-sm rounded-lg px-4 py-2 border outline-none pl-9"
             style={{ backgroundColor: '#0f1829', borderColor: '#1e3a5f', color: '#ffffff' }}
           />
@@ -116,10 +153,10 @@ export default function EventsSection({ events, activeTab, cityName, emptyMessag
         )}
       </div>
 
-      {(searchQuery || genreFilter) && (
+      {(searchValue || genreFilter) && (
         <p className="font-body font-light text-sm" style={{ color: '#60A5FA' }}>
           {filtered.length} result{filtered.length === 1 ? '' : 's'}
-          {searchQuery && ` for "${searchQuery}"`}
+          {searchValue && ` for "${searchValue}"`}
           {genreFilter && ` in ${genreFilter}`}
         </p>
       )}
@@ -136,7 +173,7 @@ export default function EventsSection({ events, activeTab, cityName, emptyMessag
             {activeTab === 'onsale' ? 'No Drops This Week' : 'No Concerts Found'}
           </p>
           <p className="font-body font-light text-base" style={{ color: '#60A5FA' }}>
-            {searchQuery || genreFilter
+            {searchValue || genreFilter
               ? 'No results — try adjusting your search or filters.'
               : emptyMessage}
           </p>
@@ -156,6 +193,30 @@ export default function EventsSection({ events, activeTab, cityName, emptyMessag
           )}
           <SubscribeCTA cityName={cityName} />
         </>
+      )}
+
+      {!searchValue && totalPages > 1 && (
+        <div className="flex items-center justify-center gap-4 pt-4">
+          <button
+            onClick={() => goToPage(currentPage - 1)}
+            disabled={currentPage <= 1}
+            className="font-display font-extrabold uppercase text-sm px-5 py-2 rounded-lg border transition-opacity disabled:opacity-30"
+            style={{ borderColor: '#1e3a5f', color: '#60A5FA', backgroundColor: '#0f1829' }}
+          >
+            ← Previous
+          </button>
+          <span className="font-body font-light text-sm" style={{ color: '#60A5FA' }}>
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            onClick={() => goToPage(currentPage + 1)}
+            disabled={currentPage >= totalPages}
+            className="font-display font-extrabold uppercase text-sm px-5 py-2 rounded-lg border transition-opacity disabled:opacity-30"
+            style={{ borderColor: '#1e3a5f', color: '#60A5FA', backgroundColor: '#0f1829' }}
+          >
+            Next →
+          </button>
+        </div>
       )}
     </div>
   )
