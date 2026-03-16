@@ -2,7 +2,7 @@ export const maxDuration = 60
 
 import { NextRequest, NextResponse } from 'next/server'
 import { isAuthorized } from '@/lib/auth'
-import { CITIES } from '@/lib/cities'
+import { CITIES, METRO_SUBURBS } from '@/lib/cities'
 import { supabase } from '@/lib/supabase'
 import { getResend } from '@/lib/resend'
 import { fetchTicketmasterEvents } from '@/lib/providers/ticketmaster'
@@ -273,13 +273,35 @@ async function runIngest(batch?: number) {
     : allCities
 
   async function processCity(cityEntry: typeof citiesToProcess[number]): Promise<{ added: number; updated: number; newCityEvents: NewEventRecord[] }> {
-    let events: NormalizedEvent[] = []
-    try {
-      events = await fetchTicketmasterEvents(cityEntry.city, cityEntry.state)
-    } catch (err) {
-      console.error(`[ingest] Ticketmaster fetch failed for ${cityEntry.city}:`, err)
-      throw err
+    const suburbs = METRO_SUBURBS[cityEntry.slug] ?? []
+    const allCitiesToFetch = [
+      { city: cityEntry.city, state: cityEntry.state },
+      ...suburbs,
+    ]
+
+    const fetchResults = await Promise.allSettled(
+      allCitiesToFetch.map(c => fetchTicketmasterEvents(c.city, c.state))
+    )
+
+    const seen = new Set<string>()
+    const events: NormalizedEvent[] = []
+    for (let i = 0; i < fetchResults.length; i++) {
+      const r = fetchResults[i]
+      const label = allCitiesToFetch[i].city
+      if (r.status === 'rejected') {
+        console.error(`[ingest] Ticketmaster fetch failed for ${label}:`, r.reason)
+        if (i === 0) throw r.reason
+        continue
+      }
+      for (const event of r.value) {
+        if (!seen.has(event.provider_event_id)) {
+          seen.add(event.provider_event_id)
+          events.push(event)
+        }
+      }
     }
+
+    console.log(`[ingest] ${cityEntry.city} (+${suburbs.length} suburbs): ${events.length} unique events`)
 
     let added = 0
     let updated = 0

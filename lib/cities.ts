@@ -1,3 +1,20 @@
+export type SuburbCity = { city: string; state: string }
+
+export const METRO_SUBURBS: Partial<Record<string, SuburbCity[]>> = {
+  'boston':        [{ city: 'Mansfield', state: 'MA' }, { city: 'Foxborough', state: 'MA' }],
+  'new-york':      [{ city: 'East Rutherford', state: 'NJ' }, { city: 'Holmdel', state: 'NJ' }, { city: 'Wantagh', state: 'NY' }, { city: 'Camden', state: 'NJ' }, { city: 'Hartford', state: 'CT' }],
+  'los-angeles':   [{ city: 'Inglewood', state: 'CA' }, { city: 'Chula Vista', state: 'CA' }, { city: 'Irvine', state: 'CA' }],
+  'chicago':       [{ city: 'Tinley Park', state: 'IL' }, { city: 'Burgettstown', state: 'PA' }],
+  'philadelphia':  [{ city: 'Camden', state: 'NJ' }, { city: 'Hershey', state: 'PA' }],
+  'washington':    [{ city: 'Columbia', state: 'MD' }, { city: 'Virginia Beach', state: 'VA' }],
+  'san-francisco': [{ city: 'Mountain View', state: 'CA' }, { city: 'Concord', state: 'CA' }],
+  'dallas':        [{ city: 'Irving', state: 'TX' }],
+  'atlanta':       [{ city: 'Alpharetta', state: 'GA' }],
+  'miami':         [{ city: 'West Palm Beach', state: 'FL' }, { city: 'Tampa', state: 'FL' }],
+  'seattle':       [{ city: 'Auburn', state: 'WA' }],
+  'denver':        [{ city: 'Morrison', state: 'CO' }],
+}
+
 export const CITIES = [
   { city: 'Boston',        state: 'MA', display_name: 'Boston, MA',        slug: 'boston' },
   { city: 'New York',      state: 'NY', display_name: 'New York, NY',       slug: 'new-york' },
