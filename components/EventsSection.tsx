@@ -104,9 +104,9 @@ export default function EventsSection({
   const showOnSaleBox = activeTab === 'onsale'
 
   const chunks: Array<Event[] | 'cta'> = []
-  for (let i = 0; i < filtered.length; i += 10) {
-    chunks.push(filtered.slice(i, i + 10))
-    if (i + 10 < filtered.length) chunks.push('cta')
+  for (let i = 0; i < filtered.length; i += 12) {
+    chunks.push(filtered.slice(i, i + 12))
+    if (i + 12 < filtered.length) chunks.push('cta')
   }
 
   return (
@@ -184,7 +184,7 @@ export default function EventsSection({
             chunk === 'cta' ? (
               <SubscribeCTA key={`cta-${i}`} cityName={cityName} />
             ) : (
-              <div key={`grid-${i}`} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div key={`grid-${i}`} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
                 {chunk.map((event) => (
                   <EventCard key={event.id} event={event} showOnSaleBox={showOnSaleBox} />
                 ))}
